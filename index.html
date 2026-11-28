@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Polymarket BTC 5m 头部玩家链上微观结构每日监控</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --paper: #FFFFFF; --ink: #0F172A; --ink2: #334155; --mute: #475569;
+  --hair: #CBD5E1; --accent: #1D4ED8; --accent-text: #1E3A8A;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font-family: "IBM Plex Sans", "Noto Sans SC", system-ui, sans-serif;
+  font-size: 16px; line-height: 1.65;
+  padding: 56px clamp(20px, 8vw, 112px) 84px;
+}
+a { color: var(--accent-text); text-decoration: none; }
+a:hover { color: var(--accent); text-decoration: underline; }
+h1 { font-size: clamp(32px, 4vw, 44px); line-height: 1.18; letter-spacing: -0.02em; margin: 0 0 12px; }
+.deck { color: var(--ink2); max-width: 68ch; margin: 0 0 32px; font-size: 16px; }
+.latest-bar {
+  border-top: 2px solid var(--ink); border-bottom: 1px solid var(--hair);
+  padding: 18px 0; margin-bottom: 40px;
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px;
+}
+.latest-title { font-size: 18px; font-weight: 700; }
+.cta { font-family: "IBM Plex Mono", monospace; font-size: 14px; font-weight: 600; color: var(--accent-text); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+thead th {
+  text-align: left; font-family: "IBM Plex Mono", "Noto Sans SC", monospace;
+  font-size: 12px; color: var(--mute); border-bottom: 2px solid var(--ink); padding: 10px 8px;
+}
+tbody td { border-bottom: 1px solid var(--hair); padding: 14px 8px; vertical-align: top; }
+.num { font-family: "IBM Plex Mono", monospace; white-space: nowrap; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Polymarket BTC 5m 头部玩家日度链上审计</h1>
+    <p class="deck">每日北京时间 08:45 自动拉取前一个 UTC 自然日全部 288 场 <code>btc-updown-5m-*</code> 市场结算基准、Polygon CTF Exchange v2 链上实扣费率（0.05 系数）<code>OrderFilled</code> 事件流与 T+1 双边返佣，核算交易量 Top 10 与净盈利 Top 10 玩家并对比前一日策略变化。</p>
+    <div class="latest-bar">
+      <div>
+        <div style="font-size:13px;color:#475569;font-family:'IBM Plex Mono',monospace;">LATEST REPORT · 2026-11-27 UTC</div>
+        <div class="latest-title"><a href="./2026-11-27.html">周五三大高频主力包揽盈利前五：Bonereaper 蝉联双冠，激进前移入场者集体翻车</a></div>
+      </div>
+      <a class="cta" href="./2026-11-27.html">打开最新日报 →</a>
+    </div>
+  </header>
+  <table>
+    <thead>
+      <tr>
+        <th>统计日期 (UTC)</th>
+        <th>当日核心结论</th>
+        <th>链接</th>
+      </tr>
+    </thead>
+    <tbody>
+      
+        <tr>
+          <td class="num"><a href="./2026-11-27.html"><strong>2026-11-27 UTC</strong></a> <span style="color:#115E59;font-weight:600;">[最新]</span></td>
+          <td><a href="./2026-11-27.html">周五三大高频主力包揽盈利前五：Bonereaper 蝉联双冠，激进前移入场者集体翻车</a></td>
+          <td class="num"><a href="./2026-11-27.html">查看报告 →</a></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="./2026-11-26.html"><strong>2026-11-26 UTC</strong></a></td>
+          <td><a href="./2026-11-26.html">周四高频做市集体压降均价和至 1.00 以下：Bonereaper 狂揽 +$14.2k 重夺双榜第一</a></td>
+          <td class="num"><a href="./2026-11-26.html">查看报告 →</a></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="./2026-11-25.html"><strong>2026-11-25 UTC</strong></a></td>
+          <td><a href="./2026-11-25.html">周三大盘回归 50:50 绝对中性：头部量化集体增配 Maker 降费，Bonereaper 配对磨损首致净亏</a></td>
+          <td class="num"><a href="./2026-11-25.html">查看报告 →</a></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="./2026-11-24.html"><strong>2026-11-24 UTC</strong></a></td>
+          <td><a href="./2026-11-24.html">周二偏空行情深化：0x502b 低费率狙击连日狂揽 +$11.9k，0.05 新费率下 Bonereaper 与 DSP 稳健盈利</a></td>
+          <td class="num"><a href="./2026-11-24.html">查看报告 →</a></td>
+        </tr>
+        <tr>
+          <td class="num"><a href="./2026-11-23.html"><strong>2026-11-23 UTC</strong></a></td>
+          <td><a href="./2026-11-23.html">周一放量反转偏空：Bonereaper 切换狙击流扭亏，低频高确玩家包揽净盈利前列</a></td>
+          <td class="num"><a href="./2026-11-23.html">查看报告 →</a></td>
+        </tr>
+    </tbody>
+  </table>
+</body>
+</html>
