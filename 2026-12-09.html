@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Polymarket BTC 5m 头部玩家链上微观结构与昨日策略变化审计 (2026-12-09 UTC)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+/* tier: Utilitarian / Deep Research · hero: answer-first compact with 4-col metric strip · section order: market base rate & vol top 10 -> orthogonal PnL chart & insights -> pnl top 10 -> T-1 vs T-2 Net PnL migration chart & comparison table -> sources · fonts: IBM Plex Sans + Noto Sans SC + IBM Plex Mono · palette: crisp white #FFFFFF + cobalt #1D4ED8 + teal #0F766E · radius: 0 · emphasis: hero headline · signature: T-2 to T-1 Net PnL migration dumbbell chart · charts: diverging paired bar + horizontal PnL shift dumbbell */
+:root {
+  --paper: #FFFFFF;
+  --ink: #0F172A;
+  --ink2: #334155;
+  --mute: #475569;
+  --hair: #CBD5E1;
+  --accent: #1D4ED8;
+  --accent-text: #1E3A8A;
+  --accent-2: #0F766E;
+  --accent-2-text: #115E59;
+  --neg: #B91C1C;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "IBM Plex Sans", "Noto Sans SC", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
+  padding: 56px clamp(20px, 7vw, 96px) 84px;
+}
+a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+h1 {
+  font-size: clamp(34px, 4vw, 48px);
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+  margin: 0 0 14px;
+  max-width: 25ch;
+  text-wrap: balance;
+}
+.deck {
+  font-size: 17px;
+  color: var(--ink2);
+  max-width: 68ch;
+  margin: 0 0 28px;
+}
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 20px 28px;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--hair);
+  padding: 20px 0;
+  margin-bottom: 52px;
+}
+.kpi-val {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.kpi-lbl {
+  font-size: 13px;
+  color: var(--mute);
+  margin-top: 4px;
+}
+section {
+  margin-top: 64px;
+}
+h2 {
+  font-size: clamp(22px, 2.3vw, 28px);
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  font-weight: 700;
+  margin: 0 0 14px;
+  padding-top: 18px;
+  border-top: 1px solid var(--hair);
+}
+.measure {
+  max-width: 68ch;
+  margin: 0 0 18px;
+  color: var(--ink2);
+}
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 24px 40px;
+  margin: 22px 0;
+}
+.two-col h3 {
+  font-size: 17px;
+  font-weight: 700;
+  margin: 0 0 8px;
+  color: var(--ink);
+}
+.two-col p {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 15px;
+}
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 20px 0 10px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.4;
+}
+thead th {
+  text-align: left;
+  font-family: "IBM Plex Mono", "Noto Sans SC", monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mute);
+  border-bottom: 2px solid var(--ink);
+  padding: 8px 6px;
+  white-space: nowrap;
+}
+thead th.num, tbody td.num {
+  text-align: right;
+  font-family: "IBM Plex Mono", monospace;
+  white-space: nowrap;
+}
+tbody td {
+  border-bottom: 1px solid var(--hair);
+  padding: 9px 6px;
+  vertical-align: top;
+}
+.sub {
+  font-size: 12px;
+  color: var(--mute);
+  font-family: "IBM Plex Mono", "Noto Sans SC", monospace;
+}
+.note-cell {
+  font-size: 13px;
+  color: var(--ink2);
+  min-width: 210px;
+}
+.pos { color: var(--accent-2-text); }
+.neg { color: var(--neg); }
+.neu { color: var(--mute); }
+figure {
+  margin: 28px 0 36px;
+}
+.fig-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0 0 10px;
+}
+figcaption {
+  font-size: 13px;
+  color: var(--mute);
+  margin-top: 8px;
+}
+.pull-quote {
+  border-left: 3px solid var(--accent);
+  padding-left: 20px;
+  margin: 28px 0;
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--ink);
+  max-width: 62ch;
+}
+ol.sources {
+  padding-left: 20px;
+  color: var(--ink2);
+  font-size: 14px;
+}
+ol.sources li {
+  margin-bottom: 8px;
+}
+</style>
+</head>
+<body>
+
+<div style="margin-bottom:20px;font-family:'IBM Plex Mono',monospace;font-size:13px;"><a href="./index.html" style="color:#1E3A8A;text-decoration:none;border-bottom:1px solid #CBD5E1;padding-bottom:2px;">← 返回每日归档索引 (BTC 5m Daily Audit)</a></div>
+<header>
+  <h1>周三强多头引爆 $15.20M 成交新高：MOU-MOU 狂揽 +$12.9k 夺冠，wzbbb 终结四连亏，Bonereaper 遭五连亏</h1>
+  <p class="deck">基于 Polygon CTF Exchange 结算合约 <code>0xe333…c00aa</code>（及 <code>0xe111…b996b</code>）链上全量 OrderFilled 事件流（直接读取 0.05 费率实扣 USDC 手续费）与 Polymarket Data API v2 账户双边返佣流水，对 <strong>2026-12-09 UTC</strong>（T-1，288 场）Polymarket BTC 5m 市场交易量 Top 10 与净盈利 Top 10 玩家进行全维度微观结构审计，并与前一日 <strong>2026-12-08 UTC</strong>（T-2，288 场）对比策略切换。</p>
+  <div class="kpi-strip">
+    <div>
+      <div class="kpi-val">$15.20M</div>
+      <div class="kpi-lbl">T-1 Gamma 总成交额（创周期新高 +3.8% / 455,757 笔）</div>
+    </div>
+    <div>
+      <div class="kpi-val">55.2% : 44.8%</div>
+      <div class="kpi-lbl">T-1 大盘结算 Up:Down（159 : 129 强势多头单边日）</div>
+    </div>
+    <div>
+      <div class="kpi-val">+$12,934</div>
+      <div class="kpi-lbl">T-1 净盈利榜首 MOU-MOU（93.2% 重仓多单 K=1.98x）</div>
+    </div>
+    <div>
+      <div class="kpi-val">0 / 10 双榜零重合</div>
+      <div class="kpi-lbl">量榜 3 盈 7 亏净损 -$25.9k，盈利榜合计狂赚 +$54.9k</div>
+    </div>
+  </div>
+</header>
+
+<section>
+  <h2>大盘成交额冲破 $15.20M 伴随 55.2% 强多头，量榜 3 盈 7 亏失血 -$25.9k、x-MoneyForWhiskas 重返前十</h2>
+  <p class="measure">2026-12-09 UTC（周三）全部 288 场 <code>btc-updown-5m-*</code> 市场共产生 455,757 笔成交（6,855 个独立地址），Gamma 总成交额再创追踪周期新高至 <strong>$15,195,399</strong>（环比 +3.8%）；大盘真实结算基准录得本周最显著的多头单边偏置（<strong>Up 获胜 159 场 / 55.21%，Down 获胜 129 场 / 44.79%，多头净胜 +10.42pp</strong>）。在单边趋势冲击下，交易量前十名（总买入额 $2,673,131，实扣费 -$22,940，返佣 +$7,292）惨遭 <strong>3 盈 7 亏、合计净亏 -$25,852</strong>，再现 <strong>0/10 双榜零重合</strong>：仅 <strong>wzbbb</strong>（+$1,838 终结四连亏）、<strong>EZTRADNL1</strong>（+$1,202 延续连胜）与 <strong>0x50f7</strong>（+$246 五连胜）收正；<strong>x-MoneyForWhiskas</strong> 满血重启放量 +1,147% 至 $153.7k 重返量榜 #7（微亏 -$74）；而 <strong>Bonereaper</strong>（-$4,315 五连亏）、<strong>niming1</strong>（-$13,680）与昨日全胜的 <strong>0x8340...b29B</strong>（-$7,035）成为量榜失血重灾区。</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="num">#</th>
+          <th>账户与流派</th>
+          <th class="num">场次 (笔/场)</th>
+          <th class="num">买入额 BuyRaw</th>
+          <th class="num">Up:Dn%</th>
+          <th class="num">均价 Up/Dn (和)</th>
+          <th class="num">股数胜率 (K)</th>
+          <th class="num">价格带 / 入场(s)</th>
+          <th class="num">Taker% / η</th>
+          <th class="num">PairSpread / NetDir</th>
+          <th class="num">链上Taker费</th>
+          <th class="num">T+1返佣</th>
+          <th class="num">净 P&amp;L (ROI)</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+    <tr>
+      <td class="num">1</td>
+      <td><strong><a href="https://polymarket.com/profile/0xeebde7a0e019a63e6b476eb425505b7b3e6eba30" target="_blank" rel="noopener noreferrer">Bonereaper</a></strong><div class="sub">III. 顺势方向/混合</div></td>
+      <td class="num">275 <span class="sub">(70.9)</span></td>
+      <td class="num"><strong>$806,160</strong></td>
+      <td class="num">49.7:50.3</td>
+      <td class="num">0.63/0.62 <span class="sub">(1.252)</span></td>
+      <td class="num">67/59% <span class="sub">K=1.35</span></td>
+      <td class="num">0.20–0.97<div class="sub">52–192s (122s)</div></td>
+      <td class="num">80.6%<div class="sub">η=68.0%</div></td>
+      <td class="num"><span class="neg">-$37,585</span><div class="sub pos">+$38,754</div></td>
+      <td class="num neg">-$9,149<div class="sub">-114bp</div></td>
+      <td class="num pos">+$3,665</td>
+      <td class="num"><strong class="neg">-$4,315</strong><div class="sub">-0.54%</div></td>
+    </tr>
+    <tr>
+      <td class="num">2</td>
+      <td><strong><a href="https://polymarket.com/profile/0x0e5ee5bccf75d7b1f752618c021a8ec4b8a9f608" target="_blank" rel="noopener noreferrer">0x0e5ee5Bc…</a></strong><div class="sub">V. 终局贴现/哑铃</div></td>
+      <td class="num">98 <span class="sub">(7.9)</span></td>
+      <td class="num"><strong>$339,587</strong><div class="sub">卖 $134,334 (-$2,603)</div></td>
+      <td class="num">54.8:45.2</td>
+      <td class="num">0.88/0.88 <span class="sub">(1.760)</span></td>
+      <td class="num">89/89% <span class="sub">K=1.09</span></td>
+      <td class="num">0.81–0.96<div class="sub">88–184s (140s)</div></td>
+      <td class="num">93.8%<div class="sub">η=0.0%</div></td>
+      <td class="num"><span class="neu">+$0</span><div class="sub pos">+$3,086</div></td>
+      <td class="num neg">-$2,172<div class="sub">-64bp</div></td>
+      <td class="num pos">+$217</td>
+      <td class="num"><strong class="neg">-$1,472</strong><div class="sub">-0.43%</div></td>
+    </tr>
+    <tr>
+      <td class="num">3</td>
+      <td><strong><a href="https://polymarket.com/profile/0x3f320a70d5cf016a2b701d3c22e27f045a4fb299" target="_blank" rel="noopener noreferrer">niming1</a></strong><div class="sub">III. 顺势方向/混合</div></td>
+      <td class="num">154 <span class="sub">(59.5)</span></td>
+      <td class="num"><strong>$292,816</strong><div class="sub">卖 $25,504 (+$5,306)</div></td>
+      <td class="num">44.3:55.7</td>
+      <td class="num">0.73/0.65 <span class="sub">(1.378)</span></td>
+      <td class="num">71/60% <span class="sub">K=0.60</span></td>
+      <td class="num">0.54–0.97<div class="sub">105–199s (156s)</div></td>
+      <td class="num">100.0%<div class="sub">η=24.1%</div></td>
+      <td class="num"><span class="neg">-$19,751</span><div class="sub pos">+$4,299</div></td>
+      <td class="num neg">-$3,926<div class="sub">-134bp</div></td>
+      <td class="num pos">+$393</td>
+      <td class="num"><strong class="neg">-$13,680</strong><div class="sub">-4.67%</div></td>
+    </tr>
+    <tr>
+      <td class="num">4</td>
+      <td><strong><a href="https://polymarket.com/profile/0xc53375ff94e96100f2b30a4b5775db35218d69a9" target="_blank" rel="noopener noreferrer">dangerously-skip…</a></strong><div class="sub">III. 顺势方向/混合</div></td>
+      <td class="num">249 <span class="sub">(176.5)</span></td>
+      <td class="num"><strong>$229,146</strong></td>
+      <td class="num">50.1:49.9</td>
+      <td class="num">0.53/0.49 <span class="sub">(1.013)</span></td>
+      <td class="num">54/47% <span class="sub">K=1.01</span></td>
+      <td class="num">0.17–0.83<div class="sub">51–165s (104s)</div></td>
+      <td class="num">41.9%<div class="sub">η=93.8%</div></td>
+      <td class="num"><span class="neg">-$1,179</span><div class="sub pos">+$1,701</div></td>
+      <td class="num neg">-$1,845<div class="sub">-80bp</div></td>
+      <td class="num pos">+$639</td>
+      <td class="num"><strong class="neg">-$682</strong><div class="sub">-0.30%</div></td>
+    </tr>
+    <tr>
+      <td class="num">5</td>
+      <td><strong><a href="https://polymarket.com/profile/0xee65685de42f8de9a03b4c53ee77d56a20d2cfc9" target="_blank" rel="noopener noreferrer">0x50f7</a></strong><div class="sub">V. 终局贴现/哑铃</div></td>
+      <td class="num">89 <span class="sub">(9.9)</span></td>
+      <td class="num"><strong>$225,838</strong></td>
+      <td class="num">59.1:40.9</td>
+      <td class="num">0.87/0.86 <span class="sub">(1.734)</span></td>
+      <td class="num">88/86% <span class="sub">K=9.36</span></td>
+      <td class="num">0.01–1.00<div class="sub">180–266s (224s)</div></td>
+      <td class="num">9.4%<div class="sub">η=3.2%</div></td>
+      <td class="num"><span class="neg">-$65</span><div class="sub pos">+$315</div></td>
+      <td class="num neg">-$5<div class="sub">-0bp</div></td>
+      <td class="num pos">$0</td>
+      <td class="num"><strong class="pos">+$246</strong><div class="sub">+0.11%</div></td>
+    </tr>
+    <tr>
+      <td class="num">6</td>
+      <td><strong><a href="https://polymarket.com/profile/0x19b3823092892c026517fd0ff58df4889abe0b9b" target="_blank" rel="noopener noreferrer">wzbbb</a></strong><div class="sub">I. 双边套利/返佣</div></td>
+      <td class="num">273 <span class="sub">(29.0)</span></td>
+      <td class="num"><strong>$215,265</strong></td>
+      <td class="num">50.9:49.1</td>
+      <td class="num">0.51/0.46 <span class="sub">(0.973)</span></td>
+      <td class="num">56/43% <span class="sub">K=0.98</span></td>
+      <td class="num">0.18–0.82<div class="sub">50–180s (111s)</div></td>
+      <td class="num">94.4%<div class="sub">η=78.5%</div></td>
+      <td class="num"><span class="pos">+$3,697</span><div class="sub pos">+$634</div></td>
+      <td class="num neg">-$4,156<div class="sub">-193bp</div></td>
+      <td class="num pos">+$1,663</td>
+      <td class="num"><strong class="pos">+$1,838</strong><div class="sub">+0.85%</div></td>
+    </tr>
+    <tr>
+      <td class="num">7</td>
+      <td><strong><a href="https://polymarket.com/profile/0x3048d65321be3497164cdfc2996f94f98a2e7537" target="_blank" rel="noopener noreferrer">x-MoneyForWhiskas</a></strong><div class="sub">III. 顺势方向/混合</div></td>
+      <td class="num">282 <span class="sub">(109.3)</span></td>
+      <td class="num"><strong>$153,664</strong></td>
+      <td class="num">50.3:49.7</td>
+      <td class="num">0.52/0.49 <span class="sub">(1.006)</span></td>
+      <td class="num">54/48% <span class="sub">K=1.00</span></td>
+      <td class="num">0.17–0.83<div class="sub">51–166s (105s)</div></td>
+      <td class="num">34.7%<div class="sub">η=92.7%</div></td>
+      <td class="num"><span class="neg">-$72</span><div class="sub pos">+$645</div></td>
+      <td class="num neg">-$1,041<div class="sub">-68bp</div></td>
+      <td class="num pos">+$395</td>
+      <td class="num"><strong class="neg">-$74</strong><div class="sub">-0.05%</div></td>
+    </tr>
+    <tr>
+      <td class="num">8</td>
+      <td><strong><a href="https://polymarket.com/profile/0x0cb038487586d1119b165466072e9baf666f3a90" target="_blank" rel="noopener noreferrer">0x0cb03848</a></strong><div class="sub">I. 双边套利/返佣</div></td>
+      <td class="num">279 <span class="sub">(33.7)</span></td>
+      <td class="num"><strong>$147,404</strong><div class="sub">卖 $5,297 (+$1,293)</div></td>
+      <td class="num">48.7:51.3</td>
+      <td class="num">0.42/0.41 <span class="sub">(0.825)</span></td>
+      <td class="num">45/36% <span class="sub">K=1.09</span></td>
+      <td class="num">0.07–0.79<div class="sub">69–218s (150s)</div></td>
+      <td class="num">6.8%<div class="sub">η=66.9%</div></td>
+      <td class="num"><span class="pos">+$9,124</span><div class="sub neg">-$12,350</div></td>
+      <td class="num neg">-$217<div class="sub">-15bp</div></td>
+      <td class="num pos">+$272</td>
+      <td class="num"><strong class="neg">-$1,879</strong><div class="sub">-1.27%</div></td>
+    </tr>
+    <tr>
+      <td class="num">9</td>
+      <td><strong><a href="https://polymarket.com/profile/0x9b04046717675a9290b4f6c1bdcfe96fc87b032a" target="_blank" rel="noopener noreferrer">EZTRADNL1</a></strong><div class="sub">III. 顺势方向/混合</div></td>
+      <td class="num">288 <span class="sub">(53.1)</span></td>
+      <td class="num"><strong>$134,566</strong></td>
+      <td class="num">49.5:50.5</td>
+      <td class="num">0.54/0.50 <span class="sub">(1.042)</span></td>
+      <td class="num">57/48% <span class="sub">K=1.04</span></td>
+      <td class="num">0.05–0.92<div class="sub">96–220s (162s)</div></td>
+      <td class="num">27.6%<div class="sub">η=88.2%</div></td>
+      <td class="num"><span class="neg">-$1,922</span><div class="sub pos">+$3,395</div></td>
+      <td class="num neg">-$319<div class="sub">-24bp</div></td>
+      <td class="num pos">+$48</td>
+      <td class="num"><strong class="pos">+$1,202</strong><div class="sub">+0.89%</div></td>
+    </tr>
+    <tr>
+      <td class="num">10</td>
+      <td><strong><a href="https://polymarket.com/profile/0x834074be3d8ce6ebca809f5df0d5b016a025b29b" target="_blank" rel="noopener noreferrer">0x8340...b29B</a></strong><div class="sub">V. 终局贴现/哑铃</div></td>
+      <td class="num">74 <span class="sub">(2.0)</span></td>
+      <td class="num"><strong>$128,685</strong></td>
+      <td class="num">60.7:39.3</td>
+      <td class="num">0.98/0.98 <span class="sub">(1.964)</span></td>
+      <td class="num">88/100% <span class="sub">K=2.05</span></td>
+      <td class="num">0.84–0.99<div class="sub">242–258s (247s)</div></td>
+      <td class="num">99.8%<div class="sub">η=0.1%</div></td>
+      <td class="num"><span class="neg">-$25</span><div class="sub neg">-$6,899</div></td>
+      <td class="num neg">-$112<div class="sub">-9bp</div></td>
+      <td class="num pos">$0</td>
+      <td class="num"><strong class="neg">-$7,035</strong><div class="sub">-5.47%</div></td>
+    </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="sub">口径说明：手续费直接读取 Polygon CTF Exchange <code>0xe333…c00aa</code> 链上 <code>OrderFilled</code> 实扣 USDC 字段（<code>0.05 × s × p × (1−p)</code>，Maker 费率为 0）；T+1 返佣取自 2026-12-10 00:10 UTC <code>TAKER_REBATE</code>（41 户共 $12,399）与 00:45 UTC <code>MAKER_REBATE</code>（28 户共 $1,543）完整双边实发流水。<code>0x0e5ee5bc…</code>、<code>niming1</code> 与 <code>0x0cb03848</code> 含盘中主动卖出。</p>
+</section>
+
+<section>
+  <h2>正交收益拆解与周三四大微观结构洞察</h2>
+  <figure>
+    <div class="fig-title">MOU-MOU、pleasebeprofitable 与 puffycoyote 靠方向 Alpha 狂揽 $10k+，Bonereaper 与 niming1 深陷配对磨损</div>
+    
+<svg viewBox="0 0 700 445" width="100%" role="img" aria-label="2026-12-09 UTC 头部玩家 PairSpread 与 NetDir 正交收益拆解">
+  <rect x="165" y="4" width="12" height="10" fill="#0F766E"/>
+  <text x="182" y="13" font-size="13" fill="#334155">PairSpread (配对价差)</text>
+  <rect x="342" y="4" width="12" height="10" fill="#1D4ED8"/>
+  <text x="359" y="13" fill="#334155" font-size="13">NetDir (净方向敞口)</text>
+  <circle cx="515" cy="9" r="4.5" fill="#0F172A"/>
+  <text x="526" y="13" font-size="13" fill="#334155">净 P&amp;L (右列)</text>
+  <line x1="165.0" y1="26" x2="165.0" y2="394" stroke="#E2E8F0" stroke-width="1"/><text x="165.0" y="412" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" fill="#475569">-$40k</text><line x1="272.3" y1="26" x2="272.3" y2="394" stroke="#E2E8F0" stroke-width="1"/><text x="272.3" y="412" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" fill="#475569">-$20k</text><line x1="379.6" y1="26" x2="379.6" y2="394" stroke="#64748B" stroke-width="1.5"/><text x="379.6" y="412" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" fill="#475569">$0</text><line x1="487.0" y1="26" x2="487.0" y2="394" stroke="#E2E8F0" stroke-width="1"/><text x="487.0" y="412" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" fill="#475569">+$20k</text><line x1="594.3" y1="26" x2="594.3" y2="394" stroke="#E2E8F0" stroke-width="1"/><text x="594.3" y="412" text-anchor="middle" font-size="13" font-family="IBM Plex Mono, monospace" fill="#475569">+$40k</text>
+  
+    <line x1="165.0" y1="68" x2="605.0" y2="68" stroke="#E2E8F0" stroke-width="1"/>
+    <text x="155.0" y="48" text-anchor="end" font-size="13.5" font-weight="600" fill="#0F172A">MOU-MOU</text>
+    <rect x="379.6" y="31" width="2.0" height="12" fill="#0F766E" rx="1"/>
+    <rect x="379.6" y="45" width="71.8" height="12" fill="#1D4ED8" rx="1"/>
+    <circle cx="449.0" cy="44" r="5" fill="#0F172A" stroke="#FFFFFF" stroke-width="1.5"/>
+    <text x="615.0" y="48" text-anchor="start" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#115E59">+$12,934</text>
+    
+    <line x1="165.0" y1="114" x2="605.0" y2="114" stroke="#E2E8F0" stroke-width="1"/>
+    <text x="155.0" y="94" text-anchor="end" font-size="13.5" font-weight="600" fill="#0F172A">pleasebeprof…</text>
+    <rect x="379.6" y="77" width="2.0" height="12" fill="#0F766E" rx="1"/>
+    <rect x="379.6" y="91" width="57.7" height="12" fill="#1D4ED8" rx="1"/>
+    <circle cx="429.7" cy="90" r="5" fill="#0F172A" stroke="#FFFFFF" stroke-width="1.5"/>
+    <text x="615.0" y="94" text-anchor="start" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#115E59">+$9,332</text>
+    
+    <line x1="165.0" y1="160" x2="605.0" y2="160" stroke="#E2E8F0" stroke-width="1"/>
+    <text x="155.0" y="140" text-anchor="end" font-size="13.5" font-weight="600" fill="#0F172A">puffycoyote9233</text>
+    <rect x="379.6" y="123" width="2.0" height="12" fill="#0F766E" rx="1"/>
+    <rect x="379.6" y="137" width="65.3" height="12" fill="#1D4ED8" rx="1"/>
+    <circle cx="401.3" cy="136" r="5" fill="#0F172A" stroke="#FFFFFF" stroke-width="1.5"/>
+    <text x="615.0" y="140" text-anchor="start" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#115E59">+$4,030</text>
+    
+    <line x1="165.0" y1="206" x2="605.0" y2="206" stroke="#E2E8F0" stroke-width="1"/>
+    <text x="155.0" y="186" text-anchor="end" font-size="13.5" font-weight="600" fill="#0F172A">wzbbb</text>
+    <rect x="379.6" y="169" width="19.8" height="12" fill="#0F766E" rx="1"/>
+    <rect x="379.6" y="183" width="3.4" height="12" fill="#1D4ED8" rx="1"/>
+    <circle cx="389.5" cy="182" r="5" fill="#0F172A" stroke="#FFFFFF" stroke-width="1.5"/>
+    <text x="615.0" y="186" text-anchor="start" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#115E59">+$1,838</text>
+    
+    <line x1="165.0" y1="252" x2="605.0" y2="252" stroke="#E2E8F0" stroke-width="1"/>
+    <text x="155.0" y="232" text-anchor="end" font-size="13.5" font-weight="600" fill="#0F172A">EZTRADNL1</text>
+    <rect x="369.3" y="215" width="10.3" height="12" fill="#0F766E" rx="1"/>
+    <rect x="379.6" y="229" width="18.2" height="12" fill="#1D4ED8" rx="1"/>
+    <circle cx="386.1" cy="228" r="5" fill="#0F172A" stroke="#FFFFFF" stroke-width="1.5"/>
+    <text x="615.0" y="232" text-anchor="start" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#115E59">+$1,202</text>
+    
+    <line x1="165.0" y1="298" x2="605.0" y2="298" stroke="#E2E8F0" stroke-width="1"/>
+    <text x="155.0" y="278" text-anchor="end" font-size="13.5" font-weight="600" fill="#0F172A">0x0cb03848</text>
+    <rect x="379.6" y="261" width="49.0" height="12" fill="#0F766E" rx="1"/>
+    <rect x="313.4" y="275" width="66.3" height="12" fill="#1D4ED8" rx="1"/>
+    <circle cx="369.6" cy="274" r="5" fill="#0F172A" stroke="#FFFFFF" stroke-width="1.5"/>
+    <text x="615.0" y="278" text-anchor="start" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#B91C1C">-$1,879</text>
+    
+    <line x1="165.0" y1="344" x2="605.0" y2="344" stroke="#E2E8F0" stroke-width="1"/>
+    <text x="155.0" y="324" text-anchor="end" font-size="13.5" font-weight="600" fill="#0F172A">niming1</text>
+    <rect x="273.7" y="307" width="106.0" height="12" fill="#0F766E" rx="1"/>
+    <rect x="379.6" y="321" width="23.1" height="12" fill="#1D4ED8" rx="1"/>
+    <circle cx="306.2" cy="320" r="5" fill="#0F172A" stroke="#FFFFFF" stroke-width="1.5"/>
+    <text x="615.0" y="324" text-anchor="start" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#B91C1C">-$13,680</text>
+    
+    <line x1="165.0" y1="390" x2="605.0" y2="390" stroke="#E2E8F0" stroke-width="1"/>
+    <text x="155.0" y="370" text-anchor="end" font-size="13.5" font-weight="600" fill="#0F172A">Bonereaper</text>
+    <rect x="178.0" y="353" width="201.7" height="12" fill="#0F766E" rx="1"/>
+    <rect x="379.6" y="367" width="207.9" height="12" fill="#1D4ED8" rx="1"/>
+    <circle cx="356.5" cy="366" r="5" fill="#0F172A" stroke="#FFFFFF" stroke-width="1.5"/>
+    <text x="615.0" y="370" text-anchor="start" font-size="13" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#B91C1C">-$4,315</text>
+    
+</svg>
+
+    <figcaption>单位：USD。数据源：Polygon CTF Exchange 链上 OrderFilled 全事件流与 Polymarket Data API v2（2026-12-09 UTC，288 场 BTC 5m）。</figcaption>
+  </figure>
+
+  <div class="two-col">
+    <div>
+      <h3>1. 顺势狙击手横扫 55.2% 多头红利：MOU-MOU 三日累赚 +$22.6k，puffycoyote 打出 K = 4.51x</h3>
+      <p>在 55.21% 强多头日，头部方向型狙击手全面爆发：榜首 <strong>MOU-MOU</strong>（130 场，买额收缩 -34% 至 $37,683，Taker% 再降 -15.5pp 至 46.4%）在开盘 8 秒窗口果断配置 <strong>93.2% 重仓多单（Up）</strong>，打出 63.7% 股数胜率 vs 46.9% 笔数胜率（<strong>+16.7pp 剪刀差，K = 1.98x</strong>），净赚 <strong>+$12,934（ROI +34.3%）</strong>，实现连续三日前五、三日累计 <strong>+$22,568</strong>；亚军 <strong>pleasebeprofitable</strong> 精选 10 场（153s 确认入场）以 <strong>90.0% 单场胜率</strong> 斩获 <strong>+$9,332（ROI +49.5%）</strong>；第 5 名 <strong>puffycoyote9233</strong> 虽笔数胜率仅 25.0%，但靠 <strong>K = 4.51x（+35.1pp 剪刀差）</strong> 顶住 -$6,447 卖损仍净赚 <strong>+$4,030</strong>。</p>
+    </div>
+    <div>
+      <h3>2. 高频巨鲸分道扬镳：wzbbb 凭双正拆解终结四连亏，Bonereaper 遭五连亏（累计 -$19.7k）</h3>
+      <p>连亏四日的两家高频巨鲸在周三走出迥异路径：<strong>wzbbb</strong>（273 场，$215.3k）微降 Taker% -2.8pp 至 94.4%，成功录得 <code>PairSpread (+$3,697)</code> 与 <code>NetDir (+$634)</code> 双正，费前 +$4,331 完整覆盖 -$4,156 手续费，叠加 <strong>+$1,663 返佣</strong> 净赚 <strong>+$1,838（Δ +$6,355）</strong> 终结连败；反观 <strong>Bonereaper</strong> 虽减仓 -7% 至 $806.2k 并将 Taker% 降 5.8pp 至 80.6%，但均价和抬升至 1.252 致 <code>PairSpread</code> 磨损扩大至 <strong>-$37,585</strong>，费前仅剩 +$1,169 难敌 -$9,149 费耗（返 +$3,665），净亏 <strong>-$4,315</strong> 吞下五连亏（12-05 至 12-09 累计 <strong>-$19,715</strong>）。</p>
+    </div>
+    <div>
+      <h3>3. 终局贴现的残酷轮回：0x8340 昨全胜今暴亏 -$7.0k，0x50f7 凭 K = 9.36x 守住五连胜</h3>
+      <p>昨日 94 战 100% 全胜独步双榜的 <strong>0x8340...b29B</strong>（247s 尾盘压 0.98 均价），周三在 74 场（$128.7k）中遭遇 <strong>7 次终局反转（单场胜率降至 90.5%）</strong>，左偏尾部风险瞬间吞噬前两日全部收益并单日重挫 <strong>-$7,035（Δ -$9,960）</strong>；而昨日中招的 <strong>THG.</strong> 周三主动缩量至 $89.3k 顺利回血 +$897。唯一实现穿越的流派 V 选手是 <strong>0x50f7</strong>（89 场 $225.8k，9.4% Taker 仅付 -$5 费），凭借 86.9% 股数胜率 vs 41.5% 笔数胜率（<strong>+45.4pp 剪刀差，K = 9.36x</strong>）稳赚 <strong>+$246</strong> 达成五连胜。</p>
+    </div>
+    <div>
+      <h3>4. 逆势加仓的惨烈教训：Ikjcsdv 暴亏 -$18.5k，niming1 两日连亏 -$24.4k，kk7777777 纯空覆灭</h3>
+      <p>周三亏损榜前三名全部死于在 55.2% 强多头日逆势重仓做空或亏损后加倍摊平：前两日连居前四的 <strong>Ikjcsdv</strong>（15 场 $32.2k，54.7% 偏空 Down）股数胜率骤降至 16.1%，单日狂亏 <strong>-$18,489（ROI -57.4%）</strong> 吐光两日利润；昨日刚亏 -$10.7k 的 <strong>niming1</strong> 非但未停机反而激进扩量 <strong>+65% 至 $292.8k</strong>（100% Taker，55.7% 偏空，K = 0.60x），再亏 <strong>-$13,680</strong>（两日累计 <strong>-$24,424</strong>）；<strong>kk7777777</strong> 则在 9 场中 <strong>100% 纯空 Down</strong>（$14.6k），胜率仅 6.4% 净亏 <strong>-$10,003</strong>。</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>净盈利 Top 10：前十合计狂赚 +$54,898（平均 ROI +14.53%），流派 IV 占五席</h2>
+  <p class="measure">2026-12-09 UTC 净盈利前十名虽门槛微调至 <strong>+$2,115</strong>，但头部吸金能力创本周之最：仅用 $377,781 总买入额便斩获 <strong>+$54,898</strong> 净利（费前 +$63,019，费 -$8,826，返佣 +$705）。前三甲 <strong>MOU-MOU</strong>（+$12,934）、<strong>pleasebeprofitable</strong>（+$9,332）与新晋黑马 <strong>Pptest</strong>（24 场 $14.5k 低价抄底 <code>p_sum = 0.696</code>，+$7,961，ROI +55.0%）三人便包揽超 $30k 净利；中后段汇集了早盘放量低吸的 <strong>heyimskint</strong>（+$5,658）、蝉联前五的 <strong>puffycoyote9233</strong>（+$4,030）、2 场纯被动零费全胜的 <strong>0xe2D0f058…</strong>（ROI +136.3%，+$2,740）以及回归盈利榜的零费做市主力 <strong>0x502b532F…</strong>（+$2,115）。</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="num">#</th>
+          <th>账户与流派</th>
+          <th class="num">场次 (笔/场)</th>
+          <th class="num">买入额 BuyRaw</th>
+          <th class="num">股数 / 笔数胜率</th>
+          <th class="num">单场胜率 (前/后)</th>
+          <th class="num">价格带 / 入场(s)</th>
+          <th class="num">Taker% / η</th>
+          <th class="num">PairSpread / NetDir</th>
+          <th class="num">Taker费 / 返佣</th>
+          <th class="num">净 P&amp;L (ROI)</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+    <tr>
+      <td class="num">1</td>
+      <td><strong><a href="https://polymarket.com/profile/0xa855bf8e1d72e4c11b4bbcb6d5421a4ea86d3a4e" target="_blank" rel="noopener noreferrer">MOU-MOU</a></strong><div class="sub">IV. 置信狙击/锁利</div></td>
+      <td class="num">130 <span class="sub">(7.6)</span></td>
+      <td class="num">$37,683</td>
+      <td class="num">63.7% / 46.9%<div class="sub">差 +16.7pp · K=1.98</div></td>
+      <td class="num">50.8% / 50.8%</td>
+      <td class="num">0.48–0.50<div class="sub">4–39s (8s)</div></td>
+      <td class="num">46.4% / 0.3%</td>
+      <td class="num"><span class="pos">+$15</span> / <span class="pos">+$13,375</span><div class="sub">卖 +$289</div></td>
+      <td class="num neg">-$745<div class="sub">返 +$0</div></td>
+      <td class="num"><strong class="pos">+$12,934</strong><div class="sub">ROI +34.32%</div></td>
+    </tr>
+    <tr>
+      <td class="num">2</td>
+      <td><strong><a href="https://polymarket.com/profile/0xf669ef1bdc2fb38202b236389df9f51f373c169d" target="_blank" rel="noopener noreferrer">pleasebeprofitable</a></strong><div class="sub">IV. 置信狙击/锁利</div></td>
+      <td class="num">10 <span class="sub">(3.0)</span></td>
+      <td class="num">$18,853</td>
+      <td class="num">90.9% / 94.1%<div class="sub">差 -3.3pp · K=0.62</div></td>
+      <td class="num">90.0% / 90.0%</td>
+      <td class="num">0.54–0.61<div class="sub">152–162s (153s)</div></td>
+      <td class="num">100.0% / 0.0%</td>
+      <td class="num"><span class="neu">+$0</span> / <span class="pos">+$10,749</span><div class="sub">卖 -$974</div></td>
+      <td class="num neg">-$443<div class="sub">返 +$0</div></td>
+      <td class="num"><strong class="pos">+$9,332</strong><div class="sub">ROI +49.50%</div></td>
+    </tr>
+    <tr>
+      <td class="num">3</td>
+      <td><strong><a href="https://polymarket.com/profile/0x0cb7c46d091dd7292a8cb2fa42d941f6025bd2c1" target="_blank" rel="noopener noreferrer">Pptest</a></strong><div class="sub">III. 顺势方向/混合</div></td>
+      <td class="num">24 <span class="sub">(2.7)</span></td>
+      <td class="num">$14,480</td>
+      <td class="num">54.7% / 65.1%<div class="sub">差 -10.4pp · K=0.65</div></td>
+      <td class="num">70.8% / 70.8%</td>
+      <td class="num">0.25–0.53<div class="sub">24–89s (44s)</div></td>
+      <td class="num">100.0% / 0.0%</td>
+      <td class="num"><span class="neu">+$0</span> / <span class="pos">+$8,007</span><div class="sub">卖 +$398</div></td>
+      <td class="num neg">-$444<div class="sub">返 +$0</div></td>
+      <td class="num"><strong class="pos">+$7,961</strong><div class="sub">ROI +54.98%</div></td>
+    </tr>
+    <tr>
+      <td class="num">4</td>
+      <td><strong><a href="https://polymarket.com/profile/0x120b9b1eb442d44ff6ff0394dd9a87e35b68a70e" target="_blank" rel="noopener noreferrer">heyimskint</a></strong><div class="sub">III. 顺势方向/混合</div></td>
+      <td class="num">63 <span class="sub">(3.7)</span></td>
+      <td class="num">$31,257</td>
+      <td class="num">50.5% / 50.0%<div class="sub">差 +0.5pp · K=1.02</div></td>
+      <td class="num">58.7% / 55.6%</td>
+      <td class="num">0.29–0.54<div class="sub">8–65s (26s)</div></td>
+      <td class="num">100.0% / 3.8%</td>
+      <td class="num"><span class="pos">+$461</span> / <span class="pos">+$6,099</span><div class="sub">卖 +$184</div></td>
+      <td class="num neg">-$1,086<div class="sub">返 +$0</div></td>
+      <td class="num"><strong class="pos">+$5,658</strong><div class="sub">ROI +18.10%</div></td>
+    </tr>
+    <tr>
+      <td class="num">5</td>
+      <td><strong><a href="https://polymarket.com/profile/0x534c4e2b47bb17ffcceaca7a0d17503bba56f861" target="_blank" rel="noopener noreferrer">puffycoyote9233</a></strong><div class="sub">IV. 置信狙击/锁利</div></td>
+      <td class="num">25 <span class="sub">(131.4)</span></td>
+      <td class="num">$82,237</td>
+      <td class="num">60.1% / 25.0%<div class="sub">差 +35.1pp · K=4.51</div></td>
+      <td class="num">72.0% / 72.0%</td>
+      <td class="num">0.51–0.65<div class="sub">90–136s (135s)</div></td>
+      <td class="num">54.3% / 0.0%</td>
+      <td class="num"><span class="neu">+$0</span> / <span class="pos">+$12,161</span><div class="sub">卖 -$6,447</div></td>
+      <td class="num neg">-$1,684<div class="sub">返 +$0</div></td>
+      <td class="num"><strong class="pos">+$4,030</strong><div class="sub">ROI +4.90%</div></td>
+    </tr>
+    <tr>
+      <td class="num">6</td>
+      <td><strong><a href="https://polymarket.com/profile/0x00257ddfe6c9b0b220a994221bedec5db655b128" target="_blank" rel="noopener noreferrer">casaverde</a></strong><div class="sub">III. 顺势方向/混合</div></td>
+      <td class="num">79 <span class="sub">(3.9)</span></td>
+      <td class="num">$17,794</td>
+      <td class="num">66.5% / 62.7%<div class="sub">差 +3.9pp · K=1.18</div></td>
+      <td class="num">38.0% / 34.2%</td>
+      <td class="num">0.16–0.80<div class="sub">36–171s (108s)</div></td>
+      <td class="num">100.0% / 0.0%</td>
+      <td class="num"><span class="neu">+$0</span> / <span class="pos">+$4,012</span><div class="sub">卖 +$188</div></td>
+      <td class="num neg">-$425<div class="sub">返 +$44</div></td>
+      <td class="num"><strong class="pos">+$3,819</strong><div class="sub">ROI +21.46%</div></td>
+    </tr>
+    <tr>
+      <td class="num">7</td>
+      <td><strong><a href="https://polymarket.com/profile/0x765e6a480ae3f05c3f2e6c50f4575f17f9cd36dd" target="_blank" rel="noopener noreferrer">0x765e6a48</a></strong><div class="sub">III. 顺势方向/混合</div></td>
+      <td class="num">246 <span class="sub">(3.7)</span></td>
+      <td class="num">$92,258</td>
+      <td class="num">44.6% / 44.5%<div class="sub">差 +0.1pp · K=1.01</div></td>
+      <td class="num">48.4% / 46.3%</td>
+      <td class="num">0.08–0.82<div class="sub">36–151s (86s)</div></td>
+      <td class="num">100.0% / 11.7%</td>
+      <td class="num"><span class="pos">+$793</span> / <span class="pos">+$4,986</span><div class="sub">卖 +$1,055</div></td>
+      <td class="num neg">-$3,579<div class="sub">返 +$465</div></td>
+      <td class="num"><strong class="pos">+$3,721</strong><div class="sub">ROI +4.03%</div></td>
+    </tr>
+    <tr>
+      <td class="num">8</td>
+      <td><strong><a href="https://polymarket.com/profile/0xe2d0f0580716e47979206dcff5220695e7967bbf" target="_blank" rel="noopener noreferrer">0xe2D0f058…</a></strong><div class="sub">IV. 置信狙击/锁利</div></td>
+      <td class="num">2 <span class="sub">(165.0)</span></td>
+      <td class="num">$2,010</td>
+      <td class="num">100.0% / 100.0%<div class="sub">差 +0.0pp · K=99.00</div></td>
+      <td class="num">100.0% / 100.0%</td>
+      <td class="num">0.33–0.45<div class="sub">199–202s (200s)</div></td>
+      <td class="num">0.0% / 0.0%</td>
+      <td class="num"><span class="neu">+$0</span> / <span class="pos">+$2,990</span><div class="sub">卖 -$250</div></td>
+      <td class="num neg">+$-0<div class="sub">返 +$0</div></td>
+      <td class="num"><strong class="pos">+$2,740</strong><div class="sub">ROI +136.32%</div></td>
+    </tr>
+    <tr>
+      <td class="num">9</td>
+      <td><strong><a href="https://polymarket.com/profile/0x941054827fb8c9a8fe788cbef6ecc14dfa26ffcd" target="_blank" rel="noopener noreferrer">0x94105482…</a></strong><div class="sub">III. 顺势方向/混合</div></td>
+      <td class="num">6 <span class="sub">(5.0)</span></td>
+      <td class="num">$7,888</td>
+      <td class="num">36.1% / 38.9%<div class="sub">差 -2.7pp · K=0.89</div></td>
+      <td class="num">66.7% / 66.7%</td>
+      <td class="num">0.04–0.49<div class="sub">30–206s (106s)</div></td>
+      <td class="num">100.0% / 31.0%</td>
+      <td class="num"><span class="pos">+$2,766</span> / <span class="pos">+$2,067</span><div class="sub">卖 -$1,984</div></td>
+      <td class="num neg">-$416<div class="sub">返 +$156</div></td>
+      <td class="num"><strong class="pos">+$2,588</strong><div class="sub">ROI +32.81%</div></td>
+    </tr>
+    <tr>
+      <td class="num">10</td>
+      <td><strong><a href="https://polymarket.com/profile/0x502b532f55778c0985846dc53a9bc71eb4f33b15" target="_blank" rel="noopener noreferrer">0x502b532F…</a></strong><div class="sub">IV. 置信狙击/锁利</div></td>
+      <td class="num">189 <span class="sub">(17.9)</span></td>
+      <td class="num">$73,321</td>
+      <td class="num">60.3% / 45.8%<div class="sub">差 +14.5pp · K=1.79</div></td>
+      <td class="num">61.4% / 61.4%</td>
+      <td class="num">0.28–0.55<div class="sub">15–132s (62s)</div></td>
+      <td class="num">9.5% / 23.1%</td>
+      <td class="num"><span class="pos">+$663</span> / <span class="pos">+$1,416</span></td>
+      <td class="num neg">-$3<div class="sub">返 +$39</div></td>
+      <td class="num"><strong class="pos">+$2,115</strong><div class="sub">ROI +2.89%</div></td>
+    </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>对比昨日（12-09 vs 12-08 UTC）：MOU-MOU 与 wzbbb 控费大捷，Ikjcsdv 与 0x8340 遭遇剧烈均值回归</h2>
+  <p class="measure">对比 2026-12-08 UTC（周二，T-2）与 2026-12-09 UTC（周三，T-1）的同口径链上数据，周三呈现出极端剧烈的胜负轮动：顺应 55.2% 多头趋势且持续压降 Taker% 的账户实现 +$5k 至 +$9k 级跃升，而昨日满仓全胜的尾盘贴现户与逆势翻倍加仓者则遭遇 -$10k 至 -$23k 级回撤。</p>
+
+  <figure>
+    <div class="fig-title">MOU-MOU、pleasebeprofitable 与 casaverde 单日跃升超 +$7.6k，Ikjcsdv 与 0x8340 暴跌 -$10k 以上</div>
+    
+<svg viewBox="0 0 700 435" width="100%" role="img" aria-label="T-2 至 T-1 头部玩家净 P&L 迁移哑铃图">
+  <defs>
+    <marker id="arr_up" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8"/>
+    </marker>
+    <marker id="arr_dn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B91C1C"/>
+    </marker>
+  </defs>
+  <circle cx="170" cy="12" r="4" fill="#FFFFFF" stroke="#475569" stroke-width="2"/>
+  <text x="180" y="16" font-size="13" fill="#334155">T-2 (12-08 净 P&amp;L)</text>
+  <circle cx="330" cy="12" r="4.5" fill="#1D4ED8"/>
+  <text x="340" y="16" font-size="13" fill="#334155">T-1 (12-09 净利跃升)</text>
+  <circle cx="490" cy="12" r="4.5" fill="#B91C1C"/>
+  <text x="500" y="16" font-size="13" fill="#334155">T-1 (12-09 净利回撤)</text>
+  <line x1="165.0" y1="24" x2="165.0" y2="400" stroke="#E2E8F0" stroke-width="1"/><text x="165.0" y="420" text-anchor="middle" font-size="12.5" font-family="IBM Plex Mono, monospace" fill="#475569">-$20k</text><line x1="286.7" y1="24" x2="286.7" y2="400" stroke="#E2E8F0" stroke-width="1"/><text x="286.7" y="420" text-anchor="middle" font-size="12.5" font-family="IBM Plex Mono, monospace" fill="#475569">-$10k</text><line x1="408.5" y1="24" x2="408.5" y2="400" stroke="#64748B" stroke-width="1.5"/><text x="408.5" y="420" text-anchor="middle" font-size="12.5" font-family="IBM Plex Mono, monospace" fill="#475569">$0</text><line x1="530.2" y1="24" x2="530.2" y2="400" stroke="#E2E8F0" stroke-width="1"/><text x="530.2" y="420" text-anchor="middle" font-size="12.5" font-family="IBM Plex Mono, monospace" fill="#475569">+$10k</text>
+  
+    <line x1="165.0" y1="40" x2="585.0" y2="40" stroke="#F1F5F9" stroke-width="1"/>
+    <text x="155.0" y="44" text-anchor="end" font-size="13" font-weight="600" fill="#0F172A">MOU-MOU</text>
+    <line x1="456.4" y1="40" x2="565.9" y2="40" stroke="#1D4ED8" stroke-width="2.4" marker-end="url(#arr_up)"/>
+    <circle cx="456.4" cy="40" r="4.2" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2"/>
+    <circle cx="565.9" cy="40" r="5" fill="#1D4ED8"/>
+    <text x="595.0" y="44" text-anchor="start" font-size="12.5" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#1D4ED8">+$8,995</text>
+    
+    <line x1="165.0" y1="74" x2="585.0" y2="74" stroke="#F1F5F9" stroke-width="1"/>
+    <text x="155.0" y="78" text-anchor="end" font-size="13" font-weight="600" fill="#0F172A">pleasebeprof…</text>
+    <line x1="421.8" y1="74" x2="522.1" y2="74" stroke="#1D4ED8" stroke-width="2.4" marker-end="url(#arr_up)"/>
+    <circle cx="421.8" cy="74" r="4.2" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2"/>
+    <circle cx="522.1" cy="74" r="5" fill="#1D4ED8"/>
+    <text x="595.0" y="78" text-anchor="start" font-size="12.5" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#1D4ED8">+$8,239</text>
+    
+    <line x1="165.0" y1="108" x2="585.0" y2="108" stroke="#F1F5F9" stroke-width="1"/>
+    <text x="155.0" y="112" text-anchor="end" font-size="13" font-weight="600" fill="#0F172A">casaverde</text>
+    <line x1="361.9" y1="108" x2="455.0" y2="108" stroke="#1D4ED8" stroke-width="2.4" marker-end="url(#arr_up)"/>
+    <circle cx="361.9" cy="108" r="4.2" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2"/>
+    <circle cx="455.0" cy="108" r="5" fill="#1D4ED8"/>
+    <text x="595.0" y="112" text-anchor="start" font-size="12.5" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#1D4ED8">+$7,646</text>
+    
+    <line x1="165.0" y1="142" x2="585.0" y2="142" stroke="#F1F5F9" stroke-width="1"/>
+    <text x="155.0" y="146" text-anchor="end" font-size="13" font-weight="600" fill="#0F172A">wzbbb</text>
+    <line x1="353.5" y1="142" x2="430.8" y2="142" stroke="#1D4ED8" stroke-width="2.4" marker-end="url(#arr_up)"/>
+    <circle cx="353.5" cy="142" r="4.2" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2"/>
+    <circle cx="430.8" cy="142" r="5" fill="#1D4ED8"/>
+    <text x="595.0" y="146" text-anchor="start" font-size="12.5" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#1D4ED8">+$6,355</text>
+    
+    <line x1="165.0" y1="176" x2="585.0" y2="176" stroke="#F1F5F9" stroke-width="1"/>
+    <text x="155.0" y="180" text-anchor="end" font-size="13" font-weight="600" fill="#0F172A">heyimskint</text>
+    <line x1="409.9" y1="176" x2="477.4" y2="176" stroke="#1D4ED8" stroke-width="2.4" marker-end="url(#arr_up)"/>
+    <circle cx="409.9" cy="176" r="4.2" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2"/>
+    <circle cx="477.4" cy="176" r="5" fill="#1D4ED8"/>
+    <text x="595.0" y="180" text-anchor="start" font-size="12.5" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#1D4ED8">+$5,544</text>
+    
+    <line x1="165.0" y1="210" x2="585.0" y2="210" stroke="#F1F5F9" stroke-width="1"/>
+    <text x="155.0" y="214" text-anchor="end" font-size="13" font-weight="600" fill="#0F172A">0x502b532F…</text>
+    <line x1="386.8" y1="210" x2="434.2" y2="210" stroke="#1D4ED8" stroke-width="2.4" marker-end="url(#arr_up)"/>
+    <circle cx="386.8" cy="210" r="4.2" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2"/>
+    <circle cx="434.2" cy="210" r="5" fill="#1D4ED8"/>
+    <text x="595.0" y="214" text-anchor="start" font-size="12.5" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#1D4ED8">+$3,898</text>
+    
+    <line x1="165.0" y1="244" x2="585.0" y2="244" stroke="#F1F5F9" stroke-width="1"/>
+    <text x="155.0" y="248" text-anchor="end" font-size="13" font-weight="600" fill="#0F172A">THG.</text>
+    <line x1="370.7" y1="244" x2="419.4" y2="244" stroke="#1D4ED8" stroke-width="2.4" marker-end="url(#arr_up)"/>
+    <circle cx="370.7" cy="244" r="4.2" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2"/>
+    <circle cx="419.4" cy="244" r="5" fill="#1D4ED8"/>
+    <text x="595.0" y="248" text-anchor="start" font-size="12.5" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#1D4ED8">+$3,997</text>
+    
+    <line x1="165.0" y1="278" x2="585.0" y2="278" stroke="#F1F5F9" stroke-width="1"/>
+    <text x="155.0" y="282" text-anchor="end" font-size="13" font-weight="600" fill="#0F172A">Bonereaper</text>
+    <line x1="373.1" y1="278" x2="355.9" y2="278" stroke="#B91C1C" stroke-width="2.4" marker-end="url(#arr_dn)"/>
+    <circle cx="373.1" cy="278" r="4.2" fill="#FFFFFF" stroke="#B91C1C" stroke-width="2"/>
+    <circle cx="355.9" cy="278" r="5" fill="#B91C1C"/>
+    <text x="595.0" y="282" text-anchor="start" font-size="12.5" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#B91C1C">-$1,409</text>
+    
+    <line x1="165.0" y1="312" x2="585.0" y2="312" stroke="#F1F5F9" stroke-width="1"/>
+    <text x="155.0" y="316" text-anchor="end" font-size="13" font-weight="600" fill="#0F172A">niming1</text>
+    <line x1="277.7" y1="312" x2="241.9" y2="312" stroke="#B91C1C" stroke-width="2.4" marker-end="url(#arr_dn)"/>
+    <circle cx="277.7" cy="312" r="4.2" fill="#FFFFFF" stroke="#B91C1C" stroke-width="2"/>
+    <circle cx="241.9" cy="312" r="5" fill="#B91C1C"/>
+    <text x="595.0" y="316" text-anchor="start" font-size="12.5" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#B91C1C">-$2,935</text>
+    
+    <line x1="165.0" y1="346" x2="585.0" y2="346" stroke="#F1F5F9" stroke-width="1"/>
+    <text x="155.0" y="350" text-anchor="end" font-size="13" font-weight="600" fill="#0F172A">0x8340...b29B</text>
+    <line x1="444.1" y1="346" x2="322.8" y2="346" stroke="#B91C1C" stroke-width="2.4" marker-end="url(#arr_dn)"/>
+    <circle cx="444.1" cy="346" r="4.2" fill="#FFFFFF" stroke="#B91C1C" stroke-width="2"/>
+    <circle cx="322.8" cy="346" r="5" fill="#B91C1C"/>
+    <text x="595.0" y="350" text-anchor="start" font-size="12.5" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#B91C1C">-$9,960</text>
+    
+    <line x1="165.0" y1="380" x2="585.0" y2="380" stroke="#F1F5F9" stroke-width="1"/>
+    <text x="155.0" y="384" text-anchor="end" font-size="13" font-weight="600" fill="#0F172A">Ikjcsdv</text>
+    <line x1="467.5" y1="380" x2="183.4" y2="380" stroke="#B91C1C" stroke-width="2.4" marker-end="url(#arr_dn)"/>
+    <circle cx="467.5" cy="380" r="4.2" fill="#FFFFFF" stroke="#B91C1C" stroke-width="2"/>
+    <circle cx="183.4" cy="380" r="5" fill="#B91C1C"/>
+    <text x="595.0" y="384" text-anchor="start" font-size="12.5" font-family="IBM Plex Mono, monospace" font-weight="600" fill="#B91C1C">-$23,339</text>
+    
+</svg>
+
+    <figcaption>哑铃图空心圆为 T-2（2026-12-08 UTC）净 P&amp;L，实心圆为 T-1（2026-12-09 UTC）净 P&amp;L，右侧数字为单日净利变化 Δ。数据源：Polygon CTF Exchange。</figcaption>
+  </figure>
+
+  <div class="pull-quote">
+    周三最值得追踪的机器人微观结构镜像：时隔多日重返量榜第 7 名的 x-MoneyForWhiskas（282 场 $153.7k，34.7% Taker，η=92.7%，p_sum=1.006，入场中位 105s）与量榜第 4 名的 DSP（249 场 $229.1k，41.9% Taker，η=93.8%，p_sum=1.013，入场中位 104s）在节奏、配对率与定价带几乎完全同构；但在 55.2% 强单边趋势下，两套高频配对引擎的费前微利均被 68–81 bps 的 Taker 手续费侵蚀殆尽（净利分别为 -$74 与 -$682）。
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>玩家</th>
+          <th class="num">买入额 (T-2 → T-1)</th>
+          <th class="num">Taker% 变化</th>
+          <th class="num">配对率 η 变化</th>
+          <th class="num">均价和 p_sum</th>
+          <th class="num">入场中位(s)</th>
+          <th class="num">净 P&amp;L (T-2 → T-1)</th>
+          <th>核心策略变化研判</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+    <tr>
+      <td><strong><a href="https://polymarket.com/profile/0xa855bf8e1d72e4c11b4bbcb6d5421a4ea86d3a4e" target="_blank" rel="noopener noreferrer">MOU-MOU</a></strong></td>
+      <td class="num">$57,221 → $37,683<div class="sub">-34%</div></td>
+      <td class="num">61.9% → 46.4%<div class="sub">-15.5pp</div></td>
+      <td class="num">4.8% → 0.3%<div class="sub">-4.4pp</div></td>
+      <td class="num">0.992 → 0.944<div class="sub">-0.048</div></td>
+      <td class="num">6s → 8s<div class="sub">+2s</div></td>
+      <td class="num"><span class="pos">+$3,939</span> → <strong class="pos">+$12,934</strong><div class="sub pos">Δ +$8,995</div></td>
+      <td class="note-cell">减仓 -34% 至 $37.7k、再砍 Taker% -15.5pp 至 46.4%，93.2% 顺势重仓 Up 叠加 8s 早盘与 K=1.98x，净利狂飙 +$8,995 至 +$12,934 夺冠</td>
+    </tr>
+    <tr>
+      <td><strong><a href="https://polymarket.com/profile/0xf669ef1bdc2fb38202b236389df9f51f373c169d" target="_blank" rel="noopener noreferrer">pleasebeprofitable</a></strong></td>
+      <td class="num">$16,990 → $18,853<div class="sub">+11%</div></td>
+      <td class="num">100.0% → 100.0%<div class="sub">+0.0pp</div></td>
+      <td class="num">0.0% → 0.0%<div class="sub">+0.0pp</div></td>
+      <td class="num">1.106 → 1.159<div class="sub">+0.053</div></td>
+      <td class="num">160s → 153s<div class="sub">-7s</div></td>
+      <td class="num"><span class="pos">+$1,093</span> → <strong class="pos">+$9,332</strong><div class="sub pos">Δ +$8,239</div></td>
+      <td class="note-cell">严控 10 场 $18.9k、153s 中盘确认狙击，打出 90.0% 单场胜率与 90.9% 股数胜率，净利暴涨 +$8,239 夺亚军（ROI +49.5%）</td>
+    </tr>
+    <tr>
+      <td><strong><a href="https://polymarket.com/profile/0x00257ddfe6c9b0b220a994221bedec5db655b128" target="_blank" rel="noopener noreferrer">casaverde</a></strong></td>
+      <td class="num">$14,915 → $17,794<div class="sub">+19%</div></td>
+      <td class="num">100.0% → 100.0%<div class="sub">+0.0pp</div></td>
+      <td class="num">0.8% → 0.0%<div class="sub">-0.8pp</div></td>
+      <td class="num">0.889 → 1.085<div class="sub">+0.196</div></td>
+      <td class="num">176s → 108s<div class="sub">-68s</div></td>
+      <td class="num"><span class="neg">-$3,827</span> → <strong class="pos">+$3,819</strong><div class="sub pos">Δ +$7,646</div></td>
+      <td class="note-cell">入场中位大幅提前 -68s 至 108s，股数胜率拉升至 66.5%（K=1.18x），由周二亏 -$3,827 暴力逆转 +$7,646 至 +$3,819（#6）</td>
+    </tr>
+    <tr>
+      <td><strong><a href="https://polymarket.com/profile/0x19b3823092892c026517fd0ff58df4889abe0b9b" target="_blank" rel="noopener noreferrer">wzbbb</a></strong></td>
+      <td class="num">$232,365 → $215,265<div class="sub">-7%</div></td>
+      <td class="num">97.2% → 94.4%<div class="sub">-2.8pp</div></td>
+      <td class="num">81.4% → 78.5%<div class="sub">-2.9pp</div></td>
+      <td class="num">0.958 → 0.973<div class="sub">+0.015</div></td>
+      <td class="num">110s → 111s<div class="sub">+1s</div></td>
+      <td class="num"><span class="neg">-$4,517</span> → <strong class="pos">+$1,838</strong><div class="sub pos">Δ +$6,355</div></td>
+      <td class="note-cell">微缩买额 -7% 至 $215.3k、压降 Taker% -2.8pp 至 94.4%，实现 PS(+$3,697) 与 ND(+$634) 双正并覆盖费耗，叠加 +$1,663 返佣终结四连亏</td>
+    </tr>
+    <tr>
+      <td><strong><a href="https://polymarket.com/profile/0x120b9b1eb442d44ff6ff0394dd9a87e35b68a70e" target="_blank" rel="noopener noreferrer">heyimskint</a></strong></td>
+      <td class="num">$3,143 → $31,257<div class="sub">+894%</div></td>
+      <td class="num">91.3% → 100.0%<div class="sub">+8.7pp</div></td>
+      <td class="num">0.0% → 3.8%<div class="sub">+3.8pp</div></td>
+      <td class="num">0.650 → 0.822<div class="sub">+0.172</div></td>
+      <td class="num">57s → 26s<div class="sub">-31s</div></td>
+      <td class="num"><span class="pos">+$114</span> → <strong class="pos">+$5,658</strong><div class="sub pos">Δ +$5,544</div></td>
+      <td class="note-cell">买额激增 +894% 至 $31.3k、入场提前 -31s 至 26s 早盘低吸（p_sum=0.822），斩获 +$5,658（Δ +$5,544）空降盈利榜 #4</td>
+    </tr>
+    <tr>
+      <td><strong><a href="https://polymarket.com/profile/0x502b532f55778c0985846dc53a9bc71eb4f33b15" target="_blank" rel="noopener noreferrer">0x502b532F…</a></strong></td>
+      <td class="num">$72,507 → $73,321<div class="sub">+1%</div></td>
+      <td class="num">6.2% → 9.5%<div class="sub">+3.3pp</div></td>
+      <td class="num">29.3% → 23.1%<div class="sub">-6.3pp</div></td>
+      <td class="num">1.097 → 1.179<div class="sub">+0.082</div></td>
+      <td class="num">62s → 62s<div class="sub">+0s</div></td>
+      <td class="num"><span class="neg">-$1,783</span> → <strong class="pos">+$2,115</strong><div class="sub pos">Δ +$3,898</div></td>
+      <td class="note-cell">坚守 99.7% Maker 笔数仅付 -$3 费（获 +$39 返佣），凭 K=1.79x（+14.5pp 剪刀差）实现 PS/ND 双正，由亏 -$1,783 翻红至 +$2,115</td>
+    </tr>
+    <tr>
+      <td><strong><a href="https://polymarket.com/profile/0x3048d65321be3497164cdfc2996f94f98a2e7537" target="_blank" rel="noopener noreferrer">x-MoneyForWhiskas</a></strong></td>
+      <td class="num">$12,326 → $153,664<div class="sub">+1147%</div></td>
+      <td class="num">29.5% → 34.7%<div class="sub">+5.2pp</div></td>
+      <td class="num">65.9% → 92.7%<div class="sub">+26.8pp</div></td>
+      <td class="num">0.936 → 1.006<div class="sub">+0.070</div></td>
+      <td class="num">162s → 105s<div class="sub">-57s</div></td>
+      <td class="num"><span class="pos">+$631</span> → <strong class="neg">-$74</strong><div class="sub neg">Δ -$704</div></td>
+      <td class="note-cell">满血重启放量 +1,147% 至 $153.7k 重返量榜 #7，配对率拉升 +26.8pp 至 92.7%、入场提前 -57s 至 105s，微亏 -$74 几近打平</td>
+    </tr>
+    <tr>
+      <td><strong><a href="https://polymarket.com/profile/0x534c4e2b47bb17ffcceaca7a0d17503bba56f861" target="_blank" rel="noopener noreferrer">puffycoyote9233</a></strong></td>
+      <td class="num">$19,268 → $82,237<div class="sub">+327%</div></td>
+      <td class="num">66.3% → 54.3%<div class="sub">-12.0pp</div></td>
+      <td class="num">7.8% → 0.0%<div class="sub">-7.8pp</div></td>
+      <td class="num">1.045 → 1.050<div class="sub">+0.005</div></td>
+      <td class="num">91s → 135s<div class="sub">+44s</div></td>
+      <td class="num"><span class="pos">+$5,550</span> → <strong class="pos">+$4,030</strong><div class="sub neg">Δ -$1,520</div></td>
+      <td class="note-cell">买额大增 +327% 至 $82.2k、入场再推迟 +44s 至 135s，凭 K=4.51x（+35.1pp 剪刀差）扛住 -$6.4k 卖损仍赚 +$4,030 稳居前五</td>
+    </tr>
+    <tr>
+      <td><strong><a href="https://polymarket.com/profile/0xc53375ff94e96100f2b30a4b5775db35218d69a9" target="_blank" rel="noopener noreferrer">dangerously-skip…</a></strong></td>
+      <td class="num">$182,661 → $229,146<div class="sub">+25%</div></td>
+      <td class="num">39.5% → 41.9%<div class="sub">+2.4pp</div></td>
+      <td class="num">92.0% → 93.8%<div class="sub">+1.8pp</div></td>
+      <td class="num">1.004 → 1.013<div class="sub">+0.009</div></td>
+      <td class="num">104s → 104s<div class="sub">+0s</div></td>
+      <td class="num"><span class="pos">+$536</span> → <strong class="neg">-$682</strong><div class="sub neg">Δ -$1,218</div></td>
+      <td class="note-cell">买额再增 +25% 至 $229.1k（η 升至 93.8%），但 Taker% 反弹 +2.4pp 至 41.9% 致费增至 -$1,845，由盈 +$536 轻回撤至 -$682</td>
+    </tr>
+    <tr>
+      <td><strong><a href="https://polymarket.com/profile/0xeebde7a0e019a63e6b476eb425505b7b3e6eba30" target="_blank" rel="noopener noreferrer">Bonereaper</a></strong></td>
+      <td class="num">$864,465 → $806,160<div class="sub">-7%</div></td>
+      <td class="num">86.4% → 80.6%<div class="sub">-5.8pp</div></td>
+      <td class="num">72.1% → 68.0%<div class="sub">-4.1pp</div></td>
+      <td class="num">1.208 → 1.252<div class="sub">+0.044</div></td>
+      <td class="num">116s → 122s<div class="sub">+6s</div></td>
+      <td class="num"><span class="neg">-$2,906</span> → <strong class="neg">-$4,315</strong><div class="sub neg">Δ -$1,409</div></td>
+      <td class="note-cell">虽缩量 -7% 至 $806.2k 并降 Taker% -5.8pp 至 80.6%，但均价和抬升至 1.252 致 PS 磨损扩大至 -$37.6k，吞下五连亏 -$4,315</td>
+    </tr>
+    <tr>
+      <td><strong><a href="https://polymarket.com/profile/0x3f320a70d5cf016a2b701d3c22e27f045a4fb299" target="_blank" rel="noopener noreferrer">niming1</a></strong></td>
+      <td class="num">$177,842 → $292,816<div class="sub">+65%</div></td>
+      <td class="num">100.0% → 100.0%<div class="sub">+0.0pp</div></td>
+      <td class="num">29.9% → 24.1%<div class="sub">-5.8pp</div></td>
+      <td class="num">1.372 → 1.378<div class="sub">+0.006</div></td>
+      <td class="num">162s → 156s<div class="sub">-6s</div></td>
+      <td class="num"><span class="neg">-$10,744</span> → <strong class="neg">-$13,680</strong><div class="sub neg">Δ -$2,935</div></td>
+      <td class="note-cell">亏损后反向加仓 +65% 至 $292.8k（量榜 #3，100% Taker，偏空 55.7% Down），再遭 K=0.60x 与 -$3,926 费耗暴击，连亏 -$13,680</td>
+    </tr>
+    <tr>
+      <td><strong><a href="https://polymarket.com/profile/0x834074be3d8ce6ebca809f5df0d5b016a025b29b" target="_blank" rel="noopener noreferrer">0x8340...b29B</a></strong></td>
+      <td class="num">$159,433 → $128,685<div class="sub">-19%</div></td>
+      <td class="num">99.9% → 99.8%<div class="sub">-0.1pp</div></td>
+      <td class="num">0.0% → 0.1%<div class="sub">+0.0pp</div></td>
+      <td class="num">1.962 → 1.964<div class="sub">+0.002</div></td>
+      <td class="num">247s → 247s<div class="sub">+0s</div></td>
+      <td class="num"><span class="pos">+$2,924</span> → <strong class="neg">-$7,035</strong><div class="sub neg">Δ -$9,960</div></td>
+      <td class="note-cell">昨日 94 战全胜后周三 74 场遭遇 7 次终局反转（单场胜率降至 90.5%），0.98 均价左偏风险集中爆发，由 +$2,924 暴跌至 -$7,035</td>
+    </tr>
+    <tr>
+      <td><strong><a href="https://polymarket.com/profile/0x45eab6d68133dc2640968d1ae6e933b5d7cf241a" target="_blank" rel="noopener noreferrer">Ikjcsdv</a></strong></td>
+      <td class="num">$38,144 → $32,193<div class="sub">-16%</div></td>
+      <td class="num">100.0% → 100.0%<div class="sub">+0.0pp</div></td>
+      <td class="num">7.3% → 0.0%<div class="sub">-7.3pp</div></td>
+      <td class="num">0.688 → 0.710<div class="sub">+0.022</div></td>
+      <td class="num">34s → 38s<div class="sub">+4s</div></td>
+      <td class="num"><span class="pos">+$4,850</span> → <strong class="neg">-$18,489</strong><div class="sub neg">Δ -$23,339</div></td>
+      <td class="note-cell">连续两日前四后周三 15 场（$32.2k，54.7% 逆势偏空）仅打出 16.1% 股数胜率，单日暴亏 -$18,489（Δ -$23,339）跌至亏损榜首</td>
+    </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <h3>昨日大户的次日走势：POLL11 停机休战，blue.birds 与 0x3ffda9af 稳步收正</h3>
+      <p>昨日亏损榜首 <strong>POLL11</strong>（周二亏 -$16,226）在周三果断清零停机（$0 成交）及时止损；昨日盈利前十的 <strong>blue.birds</strong>（$97.5k，再赚 <strong>+$1,391</strong> 实现四连胜）与低费做市常客 <strong>0x3ffda9af…</strong>（$80.3k，由亏 -$1,469 反赚 <strong>+$1,182</strong>）、<strong>Hcrystallash</strong>（$82.3k，微盈 <strong>+$31</strong>）均保持稳健；而 <strong>Ijustmightmakeit</strong>（$85.9k）则由昨日 +$3,803 小幅回撤至 <strong>-$1,213</strong>。</p>
+    </div>
+    <div>
+      <h3>单边趋势日的生存法则：降低 Taker% 还是拥抱高 K 值方向 Alpha？</h3>
+      <p>周三全市场链上数据给出了极为清晰的启示：当大盘结算基准偏离 50/50 超过 ±5pp（如今日 55.2% : 44.8%）时，高配对但高 Taker 费的做市机器人（Bonereaper、DSP、x-MoneyForWhiskas）普遍陷入「费前微盈、费后微亏」的困境；唯有极端克制费率（如 0x502b532F 仅付 -$3 费、EZTRADNL1 仅 23.7 bps）或果断放大胜率剪刀差与方向纯度（MOU-MOU K=1.98x、puffycoyote K=4.51x）的玩家才能在强单边日中收割超额净利。</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>数据来源与核验说明</h2>
+  <ol class="sources">
+    <li><a href="https://gamma-api.polymarket.com/events?slug=btc-updown-5m-1796774400" target="_blank" rel="noopener noreferrer">Polymarket Gamma API (btc-updown-5m-*)</a> — 2026-12-08 与 2026-12-09 UTC 共 576 场 BTC 5m 市场元数据、Token ID、成交额与官方结算结果。</li>
+    <li><a href="https://polygonscan.com/address/0xe3333700ca9d93003f00f0f71f8515005f6c00aa" target="_blank" rel="noopener noreferrer">Polygon CTF Exchange 结算合约 (0xe3333700ca9d93003f00f0f71f8515005f6c00aa)</a> 与 <a href="https://polygonscan.com/address/0xe111180000d2663c0091e4f400237545b87b996b" target="_blank" rel="noopener noreferrer">v2 合约 (0xe111180000d2663c0091e4f400237545b87b996b)</a> — 区块 98,654,999 至 98,770,347 范围内 279 个头部候选账户全部 526,733 笔链上 <code>OrderFilled</code> 事件（直接读取 0.05 费率实扣 USDC 手续费字段，精确区分 Maker/Taker 角色与 BUY/SELL 方向）。</li>
+    <li><a href="https://data-api.polymarket.com/v2/trades" target="_blank" rel="noopener noreferrer">Polymarket Data API v2 (/v2/trades &amp; /v2/activity)</a> — 全市场两日 892,739 笔成交扫描与 2026-12-09 / 12-10 00:10 UTC <code>TAKER_REBATE</code>、00:45 UTC <code>MAKER_REBATE</code> 及盘中 <code>MERGE</code> 链上活动记录（多市场账户按 60% Onyx 档位上限核验 BTC 5m 归属返佣）。</li>
+  </ol>
+</section>
+
+</body>
+</html>
